@@ -34,6 +34,7 @@ export default async function handler(req, res) {
                 "x-goog-api-key": apiKey,
             },
             body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(8000),
         });
 
         if (!response.ok) {
@@ -50,6 +51,9 @@ export default async function handler(req, res) {
         return res.status(200).json({ text: text.trim() });
     } catch (error) {
         console.error("Gemini backend error:", error);
+        if (error?.name === "TimeoutError") {
+            return res.status(504).json({ error: "Gemini request timed out. Please try again." });
+        }
         return res.status(502).json({ error: "Unable to reach Gemini." });
     }
 }
