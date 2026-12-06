@@ -11,10 +11,6 @@ const COLORS = {
 
 const COLLEGE_NAME = "Sri Eshwar";
 
-// IMPORTANT: Updated API Key
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY; 
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent";
-
 const QR_CODE_API = (text) => `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(text)}`;
 
 // Placeholder for Event Posters (Must be dynamic based on event category)
@@ -310,33 +306,21 @@ const AppProvider = ({ children }) => {
 // --- GEMINI API UTILITY ---
 
 const callGeminiApi = async (userQuery, systemPrompt = "") => {
-    const apiUrl = `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`;
-    
-    const payload = {
-        contents: [{ parts: [{ text: userQuery }] }],
-        systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined,
-    };
-
-    let response;
     let attempts = 0;
     const maxAttempts = 3;
 
-    if (!GEMINI_API_KEY || GEMINI_API_KEY === "") {
-        return { success: false, text: "Error: GEMINI_API_KEY is missing. Please provide your key." };
-    }
-
     while (attempts < maxAttempts) {
         try {
-            response = await fetch(apiUrl, {
+            const response = await fetch('/api/gemini', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ userQuery, systemPrompt })
             });
 
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             
             const result = await response.json();
-            const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "Gemini returned no text.";
+            const text = result.text || "Gemini returned no text.";
             
             return { success: true, text: text.trim() };
 
